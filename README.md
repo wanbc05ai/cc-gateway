@@ -347,6 +347,38 @@ This project is for educational and research purposes only.
 - The author is not responsible for any consequences of using this software
 - Use at your own risk
 
+## Probe (`/_probe/*`) — F-14
+
+The gateway exposes an admin observation endpoint on `127.0.0.1:9443` (configurable via `probe.bind` / `probe.port`). It is **not** part of the proxy path and must be accessed via SSH tunnel:
+
+```bash
+ssh -L 9443:127.0.0.1:9443 your-vps
+curl http://127.0.0.1:9443/_probe/metrics
+```
+
+**Endpoints:**
+
+| Method | Path | Purpose |
+|--------|------|---------|
+| GET    | `/_probe/metrics`           | Prometheus text exposition |
+| GET    | `/_probe/baseline`          | Current canonical field allowlist (JSON) |
+| POST   | `/_probe/sessions`          | Start an armed sampling session (returns `session_id`) |
+| GET    | `/_probe/sessions`          | List active sessions |
+| GET    | `/_probe/sessions/{id}`     | Fetch samples + diff for a session |
+| DELETE | `/_probe/sessions/{id}`     | Stop the session and return summary |
+
+**Privacy guarantee:** samples store key paths, types, lengths, and per-field SHA-256 (16-char hex) — never values.
+
+**Use case (canary upgrade gate, O-8 workflow):**
+
+```bash
+SID=$(curl -sX POST http://127.0.0.1:9443/_probe/sessions | jq -r .session_id)
+# ... run your canary CC client for 30 min ...
+curl http://127.0.0.1:9443/_probe/sessions/$SID | jq '.samples[].body.fields_unknown' | sort -u
+# If non-empty: STOP — extend rewriter / Canonical baseline before rolling out.
+curl -sX DELETE http://127.0.0.1:9443/_probe/sessions/$SID
+```
+
 ## License
 
 [MIT](LICENSE)
