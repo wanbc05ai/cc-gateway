@@ -76,3 +76,9 @@ process:
 logging:
   level: info  # debug | info | warn | error
   audit: true  # log which client made each request
+
+probe:
+  bind: 127.0.0.1               # MUST be loopback. Use SSH tunnel for remote access.
+  port: 9443
+  session_ttl_seconds: 3600     # 60 min auto-stop for armed sessions
+  max_session_samples: 200      # ring buffer size per session
