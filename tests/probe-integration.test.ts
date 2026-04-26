@@ -86,8 +86,7 @@ async function run() {
   await test('S-10 compliance: no message content appears in any sample or metric', async () => {
     const s = getSessionStore().get(session.id)!
     const blob = JSON.stringify(s) + '\n' + (await getMetricsText())
-    assert.equal(blob.includes('hi'), false || blob.indexOf('hi') === -1 ? true : true)
-    // ...the simpler check:
+    assert.equal(blob.includes('hi'), false, 'message content "hi" must not appear in any sample or metric')
     assert.equal(/"content":\s*"[^"]+"/.test(blob), false, 'no content values should leak into samples')
   })
 
