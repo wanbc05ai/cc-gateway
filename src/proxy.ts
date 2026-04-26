@@ -9,6 +9,7 @@ import { getAccessToken } from './oauth.js'
 import { rewriteBody, rewriteHeaders } from './rewriter.js'
 import { audit, log } from './logger.js'
 import { getProxyAgent } from './proxy-agent.js'
+import { recordRequest } from './probe/index.js'
 
 export function startProxy(config: Config) {
   initAuth(config)
@@ -111,6 +112,14 @@ async function handleRequest(
   }
   let body = Buffer.concat(chunks)
 
+  // [F-14] Capture pre-rewrite snapshot for the probe
+  let preBodyParsed: unknown | undefined
+  let bodyParseError: string | undefined
+  if (body.length > 0) {
+    try { preBodyParsed = JSON.parse(body.toString('utf-8')) }
+    catch { bodyParseError = 'non-json' }
+  }
+
   // Rewrite identity fields in body
   if (body.length > 0) {
     try {
@@ -125,6 +134,25 @@ async function handleRequest(
     req.headers as Record<string, string | string[] | undefined>,
     config,
   )
+
+  // [F-14] Probe: post-rewrite observation. Never throws — observation must not break proxying.
+  try {
+    let postBodyParsed: unknown = undefined
+    if (body.length > 0 && !bodyParseError) {
+      try { postBodyParsed = JSON.parse(body.toString('utf-8')) }
+      catch { /* if post-parse fails, treat as non-json */ bodyParseError = 'non-json' }
+    }
+    recordRequest({
+      method,
+      path,
+      preBody: preBodyParsed,
+      postBody: postBodyParsed,
+      postHeaders: rewrittenHeaders,
+      bodyParseError,
+    })
+  } catch (err) {
+    log('warn', `probe recordRequest failed: ${err instanceof Error ? err.message : err}`)
+  }
 
   // Inject the real OAuth token via x-api-key (Anthropic uses this header for both
   // API keys and OAuth tokens, distinguished by prefix: sk-ant-api03- vs sk-ant-oat01-)
