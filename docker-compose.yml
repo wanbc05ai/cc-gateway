@@ -3,6 +3,7 @@ services:
     build: .
     ports:
       - "8443:8443"
+      - "127.0.0.1:9443:9443"
     volumes:
       - ./config.yaml:/app/config.yaml:ro
       - ./certs:/app/certs:ro
