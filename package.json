@@ -11,10 +11,11 @@
     "dev": "tsx watch src/index.ts",
     "generate-token": "tsx src/scripts/generate-token.ts",
     "generate-identity": "tsx src/scripts/generate-identity.ts",
-    "test": "tsx tests/rewriter.test.ts"
+    "test": "for f in tests/*.test.ts; do echo \"\\n--- $f ---\"; tsx \"$f\" || exit 1; done"
   },
   "dependencies": {
     "https-proxy-agent": "^9.0.0",
+    "prom-client": "^15.1.3",
     "yaml": "^2.7.0"
   },
   "devDependencies": {
